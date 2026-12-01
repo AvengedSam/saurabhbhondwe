@@ -1,0 +1,50 @@
+export const meta = {
+  title: "Checking a Power BI model on every push",
+  summary: "Saving a model as text files means a machine can check it. What I run in GitHub Actions, what it caught, and what it can't catch.",
+  date: "2026-12-01",
+  tags: ["Power BI", "CI", "Testing"],
+};
+
+For a long time a Power BI model was one binary file. You couldn't diff it, so nothing could check it either, and every review was someone opening the file and clicking around. The project format changed that. A model saved as PBIP is a folder of text files: TMDL for the semantic model and PBIR for the report. Text can be diffed, and anything that can be diffed can be checked by a machine on every push.
+
+My [Larkspur](/projects/larkspur-sales-model/) and [Northbeam](/projects/northbeam-service-desk/) projects both do this. Here's what runs, and just as important, what it doesn't cover.
+
+## Two jobs, two different questions
+
+The workflow has two jobs, because there are two separate things that can be wrong.
+
+The first asks whether the data is what I think it is. Both projects use synthetic data from a seeded Python script, and this job checks that the committed data still matches what the generator produces and still holds its integrity rules: every key resolves, the grain is what the model expects, and the totals tie. If someone edits a CSV by hand, or changes the generator without committing the new data, it fails. It runs on a plain Linux runner with nothing but Python's own unittest.
+
+The second asks whether the model is built the way it should be. It runs Best Practice Analyzer over the model folder. It downloads Tabular Editor 2 and the published BPA rules, analyses the TMDL, and fails the build if any rule is broken. That one needs a Windows runner. Trimmed down, the workflow looks like this:
+
+```yaml
+jobs:
+  data-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python -m unittest discover -s tests -v
+  best-practice-analyzer:
+    runs-on: windows-latest
+    steps:
+      - run: ./ci/Invoke-BestPracticeAnalyzer.ps1 -ModelFolder "Larkspur Sales.SemanticModel/definition"
+```
+
+## What it caught
+
+The first BPA run on Larkspur reported 39 issues. Northbeam's reported 17. Most were housekeeping, the sort of thing nobody notices until a model gets big and someone else has to work on it.
+
+I fixed most of them. A few rules were wrong for these models, and those got exceptions. The rule I set myself was that every exception needs a written reason before it goes in. On Larkspur, BPA says to turn off attribute hierarchies on the employee and manager keys, but `PATH` and `LOOKUPVALUE` need those hierarchies, and turning them off breaks processing. That's a good reason, so it's written down next to the exception. Both models now run at zero.
+
+The data job earned its place too. It's what lets me say every figure in the READMEs was checked against the data, because the data itself is checked on every push.
+
+## What it can't catch
+
+This is the part I'd want anyone setting up something similar to know.
+
+- Wrong numbers in a perfectly well-built model. Larkspur's year-on-year % showed +49% with no year filter, because it compared every year with every year shifted back. Nothing in BPA cares about that. I caught it while reviewing screenshots of the report, and fixed it by adding a year-to-date version. CI tells you the model is built properly, not that it's right.
+- Problems that only show up in the service. My first refresh policy failed in the service with "This dataset includes a dynamic data source". Nothing in the repo could see that coming, because it depends on how the service analyses the source query.
+- The report itself. BPA looks at the model, not the pages. Missing alt text, text that's too faint, a slicer that doesn't line up: none of that fails a build. That gap is what pushed me to write [agent skills that review report layout](/projects/power-bi-agent-skills/).
+
+## Would I do it again?
+
+Yes, and earlier in the project, before the first 39 issues have piled up. The written exceptions were worth it on their own, because they turn "why is this rule switched off?" into something you can just read.

@@ -1,0 +1,35 @@
+export const meta = {
+  title: "NYC taxi trips",
+  summary: "100,000 New York yellow taxi trips turned into a star schema in Python, queried in SQL and reported in Power BI.",
+  year: "2026",
+  tags: ["Python", "SQL", "Star schema", "Power BI"],
+  cover: "/images/taxi/report-overview.webp",
+  coverAlt: "The overview page of the taxi report",
+  coverW: 1440,
+  coverH: 810,
+  tint: "amber",
+  repo: "https://github.com/AvengedSam/Uber_Data_Analytics",
+};
+
+I first did this in 2023 and rebuilt it in 2026, because looking back the old version didn't hold up. It only kept a tiny pivot of its source, so nobody could run it again, and its "star schema" gave every attribute its own table with one row per trip, which isn't really a star.
+
+The rebuild starts from New York's official trip records for January 2016. A seeded script takes a random 100,000 of the 10.8 million valid trips that month, so the same inputs always give the same sample. A notebook builds one trip fact and six dimensions, with location used twice for pickup and drop-off, answers a set of questions in SQL, and checks that every key resolves and the totals tie. All 100,000 trips and $1,549,717.76 come through the build unchanged.
+
+## Decisions in the model
+
+- Pickup location is the active relationship and drop-off is inactive. A Drop-off Trips measure switches it on with `USERELATIONSHIP`.
+- Airport trips filter the two location keys with `KEEPFILTERS`, so they work with the slicers instead of overriding them.
+- Card tip % uses card payments only, because the meter doesn't record cash tips. That's also why cash trips show a 0% tip.
+- Charts use trips per day. January 2016 has five Fridays, Saturdays and Sundays and four of every other day, so plain weekday totals flattered the weekend. The old version got this wrong.
+- The report reads its tables straight from the repo, so it refreshes without a gateway.
+
+<Shot src="/images/taxi/trips-per-day.webp" alt="Trips per day through January 2016, with a deep dip on 23 January" w={1320} h={480} caption="The blizzard on 23 January cut trips to 721, against about 3,700 on a normal Saturday. Things were back to normal by the 27th." />
+
+## What the data says
+
+- 91.3% of pickups are in Manhattan. Queens is 5.7% of trips but 15.6% of revenue, because those trips average $42.63 and 11 miles.
+- Airport trips are 6.3% of trips and 20.3% of revenue.
+- Pickups peak at 18:00. Cabs move fastest at 05:00 (23 mph) and slowest at 08:00 (11.1 mph).
+- Card tips come to 20.4% of the fare.
+
+<Shot src="/images/taxi/report-where.webp" alt="The Where page of the taxi report, with pickups by borough and top zones" w={1440} h={810} caption="The Where page. Amber always marks the point of a chart." />

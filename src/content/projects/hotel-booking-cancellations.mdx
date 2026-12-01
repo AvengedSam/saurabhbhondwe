@@ -1,0 +1,36 @@
+export const meta = {
+  title: "Hotel booking cancellations",
+  summary: "Why 37% of 119,208 hotel bookings were cancelled, analysed in Python and a four-page Power BI report.",
+  year: "2026",
+  tags: ["Python", "pandas", "Power BI", "Star schema"],
+  cover: "/images/hotel/report-overview.webp",
+  coverAlt: "The overview scorecard page of the hotel bookings report",
+  coverW: 1440,
+  coverH: 810,
+  tint: "coral",
+  repo: "https://github.com/AvengedSam/Hotel-Booking-Analytics",
+};
+
+Two hotels in Portugal, a city hotel in Lisbon and a resort in the Algarve, lose 37.1% of their bookings to cancellations: 44,198 of 119,208. I wanted to know which bookings cancel and what the hotels could do about it.
+
+This is a 2026 rework of an analysis I did in 2023, and three of the old conclusions changed:
+
+- The old version grouped bookings by the date their status changed, not the arrival date, so the seasonality was wrong.
+- It added up the nightly rate instead of averaging it, which made price look like a driver. It isn't: cancelled bookings average €104.9 a night against €100.2 for kept ones.
+- It counted cancellations by country instead of rating them, so Portugal just took over the pie chart.
+
+## What drives cancellations
+
+- Lead time. 9.6% of bookings made within a week cancel, against 55.5% of those made six to twelve months ahead and 67.7% of those made more than a year ahead.
+- Segment. Groups cancel 61.1% of the time. Online travel agents cancel 36.8% but make up 47% of all cancellations, because there are so many of them.
+- Commitment. Repeat guests cancel 14.7% against 37.8% for first-timers, and guests with at least one special request cancel 21.8% against 47.8%.
+
+<Shot src="/images/hotel/rate-by-lead-time.webp" alt="Cancellation rate by lead time, rising from under 10% for last-minute bookings to over 60% for bookings made a year ahead" w={960} h={480} caption="The further ahead a booking is made, the more likely it is to be cancelled." />
+
+Non-refundable bookings cancel almost every time, which makes no sense as guest behaviour. 97% of them come from groups or tour operators and they're booked 213 days ahead on average, so I read it as how those bookings get recorded rather than what guests actually do.
+
+## The build
+
+The notebook does the cleaning and the analysis. A script then applies the same cleaning and writes one booking fact and 11 dimensions on whole-number keys, and tests check that every key resolves and the totals match the notebook. The Power BI report has four pages and compares January to August 2017 with the same months of 2016, the only like-for-like window in the data. I also dropped the made-up personal columns (name, email, phone and card) that a public copy of this dataset adds.
+
+<Shot src="/images/hotel/report-drivers.webp" alt="The cancellation drivers page of the hotel report" w={1440} h={810} caption="The drivers page compares each segment and country with the average for whatever is selected." />

@@ -1,0 +1,40 @@
+export const meta = {
+  title: "Reading any bank's statement in the browser",
+  summary: "Every Indian bank lays its statement out differently. How the finance dashboard finds the columns, proves the import is right, and the small things that broke along the way.",
+  date: "2026-12-01",
+  tags: ["Parsing", "Testing", "Personal finance"],
+};
+
+My [Personal Finance Dashboard](/projects/personal-finance-dashboard/) has one job before it can show anything: read a bank statement correctly. That sounds simple until you look at a few. Every bank has its own layout, the same bank has different layouts for CSV, Excel and PDF, and none of them were designed to be read by anything other than a person.
+
+I designed this part and AI coding agents wrote the code. That split made me write down exactly what "read correctly" means, because an agent will happily build something that looks right on the first file and is wrong on the second. These are the rules I set and the things that broke while I checked them.
+
+## Don't assume where the table starts
+
+Statements open with a few lines of the account holder's name, address, account number and branch details, then the transactions. The number of those lines changes between banks and sometimes between months. So the reader never assumes row one is the header. It looks for the row that reads most like a header, with words like date, narration, debit, credit and balance, and works out which column is which from there. If it can't tell, the import page shows a column picker instead of guessing.
+
+## The balance column is the proof
+
+This is the rule I care most about. Every statement carries a running balance, and every row has to agree with it: the previous balance, minus the debit, plus the credit, equals this balance. The reader checks every row, and works out on the way whether the file lists the newest or the oldest transaction first, because banks do both. If a row doesn't add up, the import screen lists it with the balance it should have had, before anything is saved.
+
+It's a cheap check, and it catches nearly everything else on this page: a debit read as a credit, a row split in two, a missed line on a page break. The dashboard is only as believable as this check, so the import screen shows the result for every file: a tick when the balances add up on every row it checked, or the list of rows that don't.
+
+## PDFs have no columns
+
+A PDF has no columns, only text placed at positions on a page. My first approach used the header text to find where each column was, and it broke on a statement where a short "Debit" heading sat over wide, right-aligned amounts, so numbers spilled into the wrong column. The fix was to stop trusting the header alone and look for the empty vertical strips of page that run between columns all the way down. The gaps are more reliable than the labels.
+
+Password-protected PDFs are common, because banks lock e-statements with something like your date of birth. The password is typed in each time and never stored.
+
+## Things that broke
+
+- Banks cut long UPI IDs at the column edge, often mid-word. Joining the next line with a space broke the ID (`sunita .verma@okdemo`), and joining without one glued real words together. The reader now works out whether a statement wraps at a fixed width and joins the lines to match.
+- Excel stores dates as day numbers. Read as JavaScript dates, some of them moved by a day depending on the timezone of the machine. The reader now keeps Excel's day number and turns it into a date with plain arithmetic, and the tests run in timezones from UTC-10 to UTC+14, because the transaction date you see should be the one in the file.
+- The keyword CHARGE was meant to catch bank charges and matched RECHARGE instead, so every phone top-up showed up as a bank fee. Keywords now only match at the start of a word.
+
+## Testing without real statements
+
+I wasn't going to put real statements in a repo, so a seeded script writes two years of made-up accounts for four made-up banks: a plain CSV, an Excel file sorted newest first, a CSV with a Dr/Cr column and wrapped descriptions, and a password-protected PDF over several pages. Because the script knows every transaction it wrote, the tests can read each file back and compare every row, total and balance with the source. When something breaks in one layout, it shows up as a failing test, not as a slightly wrong total three months later.
+
+## What's still hard
+
+Scanned PDFs are pictures of pages with no text in them, so there's nothing to read without OCR, and the reader says so instead of guessing. Some banks also print the amount halfway down a description that runs over several lines. Those still need the column picker. I'd rather the app ask than be quietly wrong.

@@ -1,0 +1,66 @@
+export const meta = {
+  title: "Incremental refresh that catches late edits",
+  summary: "Sales rows keep changing after they're loaded. Here's how I sized the refresh window from the business process, and let Power BI skip the months nothing touched.",
+  date: "2026-12-01",
+  tags: ["Power BI", "Incremental refresh"],
+};
+
+Most incremental refresh examples assume a row is finished once it's written. Load yesterday, keep the history frozen, done. Sales data doesn't behave like that. An order line gets written when the order is placed, then it changes when it ships, again if it comes back, and sometimes again when finance corrects the price. If the refresh only looks at the last few days, those changes never reach the model and the totals slowly drift away from the source.
+
+I hit this properly while building the [Larkspur sales model](/projects/larkspur-sales-model/), a made-up distributor whose data I generate with a script. I generated it this way on purpose, so I could see what a refresh policy does with rows that keep moving.
+
+## Start from how the data changes, not from the table size
+
+The usual way to pick a refresh window is to look at how big the table is and how long a full refresh takes. I think that's backwards. The first question is how long a row can keep changing after it's written.
+
+For Larkspur the answer comes from the business process:
+
+- an order line ships up to 6 days after it's written,
+- about 2.5% of lines come back, up to 45 days after shipping,
+- about 1% get a price correction within 30 days.
+
+So the longest a row can keep changing is about 51 days. Three months covers that with room to spare, and that became the refresh window. Anything older is history and never changes again.
+
+The policy ended up like this:
+
+- archive: five years, in yearly partitions, never refreshed again,
+- incremental range: the last three months, in monthly partitions,
+- detect data changes: on.
+
+## Detect data changes does the rest
+
+Three months of monthly partitions means three partitions to refresh every time. But on a normal day only one or two of those months have anything new in them. Detect data changes handles that. Before refreshing, the service asks the source for a value per partition, compares it with what it stored last time, and only refreshes the partitions where it moved.
+
+The value I ask for is the newest `ModifiedAt` in each month. Every change to a row stamps that column at source, so if anything in March changed, March's newest `ModifiedAt` moves and March gets refreshed. If nothing changed, it's skipped.
+
+One thing I liked about this: `ModifiedAt` is never loaded into the model. The polling expression reads it straight from the source, and nobody reports on it, so it doesn't need to sit in memory. It exists only to drive the refresh.
+
+## What it costs
+
+It's not free, and I'd rather say so.
+
+- Every refresh runs one small polling query per partition in the window. On a database that's cheap. On flat files, like my CSVs, nothing folds, so each partition reads the whole file and filters it locally. It works, but on a real source you'd want the date filter folding into the query.
+- A change older than three months won't be picked up. For Larkspur that's fine, because the generator never makes one. On a real source I'd confirm the change window with whoever owns the process before choosing the range, and I'd still want a way to refresh one old partition by hand when finance reopens a closed month.
+- Power BI Desktop keeps the table as one partition. If you refresh a local copy over XMLA without telling it not to apply the policy, it builds the service-style partitions on your machine. Refresh locally with the policy switched off.
+
+## The bit that tripped me up
+
+The refresh policy itself was fine. What broke was the data source. My first loader picked between two connector functions depending on where the files lived, and the service refused the refresh policy with "This dataset includes a dynamic data source". The service has to be able to work out the source without running the query, and a source chosen at run time stops that.
+
+The fix was one shared loader: every table goes through a single function that calls `Web.Contents` with a fixed base address and passes the file name as a relative path.
+
+```
+ReadCsv = (fileName as text) as table =>
+    let
+        Content = Web.Contents(DataRoot, [RelativePath = fileName]),
+        Parsed = Csv.Document(Content, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+        WithHeaders = Table.PromoteHeaders(Parsed, [PromoteAllScalars = true])
+    in
+        WithHeaders
+```
+
+With the base address fixed, the service can see the source and the refresh policy applies. As a bonus it refreshes without a gateway, because the files are read straight from the repo.
+
+## What I'd tell myself before starting
+
+Ask how long a row can keep changing before you ask how big the table is. The window falls out of the answer, and detect data changes keeps that window cheap. Then write the decision down with its numbers, because six months later the three-month window will look arbitrary to anyone who doesn't know about the 45-day returns.

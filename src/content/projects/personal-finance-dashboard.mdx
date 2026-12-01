@@ -1,0 +1,43 @@
+export const meta = {
+  title: "Personal Finance Dashboard",
+  summary: "Reads any Indian bank statement in the browser, tags every transaction and shows where the money went. Nothing is uploaded.",
+  year: "2026",
+  tags: ["Next.js", "TypeScript", "IndexedDB", "PDF parsing", "Testing"],
+  cover: "/images/finance/dashboard.webp",
+  coverAlt: "The dashboard with four demo statements loaded: six headline figures, notes about the month and a list of payments coming up",
+  coverW: 1440,
+  coverH: 900,
+  tint: "teal",
+  repo: "https://github.com/AvengedSam/personal-finance-dashboard",
+  live: "https://personal-finance-dashboard-lime.vercel.app",
+};
+
+My salary comes in on the 1st and by the end of the month I can't say where it went. Most of it leaves through UPI a few hundred rupees at a time, and the bank statement is a wall of lines like `UPI/DR/400045945568/SWIGGY/YESB/swiggy@okaxis/Payment`. I wanted something that reads that wall and tells me what I spent, on what, and how it compares with last month and the same month last year.
+
+This is also the project where I tried a different way of working. I did the architecture and AI coding agents wrote every line of the code. I decided how statements are read and checked, how the categoriser layers its rules, what gets stored where, what the tests have to prove and what the dashboard shows. The agents built it to that design, and I reviewed every change in the browser before moving on.
+
+## How it works
+
+- The statement never leaves the browser. There's no server and no sign-up. Everything is kept in the browser's own database, with a backup download and a button to delete it all.
+- The reader takes PDF (password-protected ones too), CSV or Excel from any bank. It finds the header row, works out which column is which and checks every running balance before I trust a number from it.
+- The categoriser works in a fixed order: my own rules first, then a map of Indian merchants, then patterns like salary, people I pay and transfers between my own accounts. Anything it can't place goes to a Review list with a suggestion and the reason for it. Once I pick a category it sticks for that payee.
+- AI suggestions are optional and use your own key. Only the names of payees it couldn't place are sent, and the Review page shows the exact list first.
+
+<Shot src="/images/finance/category.webp" alt="The Shopping category month by month, with last year's same month shown as faded bars behind this year's" w={1440} h={900} caption="Every category opens to its own page. Last year's same month sits faded behind this year's, so a festive-season spike is easy to tell apart from a real change." />
+
+## Testing it without my own statements
+
+I didn't want my real statements anywhere near a repo, so a seeded script writes two years of made-up accounts for four made-up banks, each with its own layout: plain CSV, an Excel file sorted newest first, a CSV with a Dr/Cr column and wrapped descriptions, and a password-protected PDF. The tests read every sample back and compare each row, total and balance with what the script wrote. About 190 tests run on every push, and on the samples about 98% of payments land in the right category before any labels.
+
+## Things that caught me out
+
+- Banks cut long UPI IDs at the column edge, often mid-word. Joining the next line with a space broke the ID and joining without one glued real words together. The reader now works out whether a statement wraps at a fixed width and joins the lines to match.
+- Excel dates read as JavaScript dates moved by a day in some timezones. The reader keeps Excel's day number and turns it into a date with plain arithmetic, and the tests run in timezones from UTC-10 to UTC+14.
+- The keyword CHARGE matched RECHARGE, so every phone top-up showed up as a bank fee.
+- A SIP that went up from 5,000 to 7,500 a year ago stopped counting as a regular payment, because only half its payments matched the usual amount. Regular payments are now judged on the last 12 months.
+
+<Shot src="/images/finance/phone.webp" alt="The dashboard on a phone in dark mode, with a bottom navigation bar" w={520} h={1125} caption="On a phone the menu moves to a bar at the bottom. Dark mode follows the device." />
+
+## What I'd do next
+
+Real statements send more small local shops to Review than the samples do, partly because the merchant map knows the brands the generator uses. Scanned PDFs, which are pictures of pages with no text in them, can't be read at all yet.

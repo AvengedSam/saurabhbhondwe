@@ -1,0 +1,36 @@
+export const meta = {
+  title: "Power BI agent skills",
+  summary: "Three skills that let an AI coding agent review a Power BI project: DAX, star schema and report layout. A checker script finds the matches and the agent decides which are real.",
+  year: "2026",
+  tags: ["Python", "AI agents", "DAX", "TMDL", "Evals"],
+  cover: "/images/agent-skills/how-it-works.webp",
+  coverAlt: "Flowchart: you ask for a review, the agent loads the skill, the checker script lists matches by rule, the agent judges them and writes the review",
+  coverW: 1600,
+  coverH: 900,
+  tint: "lime",
+  repo: "https://github.com/AvengedSam/powerbi-agent-skills",
+};
+
+Reviewing DAX, model design and report layout by eye means some checks get skipped, usually the boring ones. I wanted those done the same way every time, so each skill pairs a small Python script with instructions for an AI coding agent. The script lists every match for a set of known bad patterns. The agent reads the flagged code, drops the false alarms and adds what a script can't see.
+
+- dax-review checks DAX against 11 rules.
+- star-schema-review checks the model against 12.
+- report-layout-check checks report pages against 26.
+
+The scripts use only the Python standard library and never change a file. The agent only edits when you ask it to.
+
+## Why the agent and not just the script
+
+A script can't read intent. A `FILTER` over a whole table is usually a problem, but not when it compares two columns in the same row. So every rule comes with a note on why it matters and what the usual fix is, and the agent uses those notes to decide what's real. The reviews also list the findings it checked and left alone, which turned out to be useful in itself.
+
+## Does it make a difference?
+
+I ran six test cases twice on the same model, once with the skill and once without, and graded each review against a list of checks. With the skills it got 29 of 29. Without, 23 of 29.
+
+The whole gap was on report layout. On a messy page I broke on purpose, the skill found 9 of 9 problems against 4 of 9 without. For DAX and model design there was no gap at all. Six cases is still a small test, so I'm not claiming more than that.
+
+## What changed along the way
+
+The layout skill went from 10 to 26 rules after the first round, with accessibility checklists and existing report linters as the sources, so I re-ran its messy-page case. When I pointed the new rules at my own reports they found real problems, missing alt text and text colours that were too faint, and I fixed those reports.
+
+Every push runs the checker tests and grades the recorded runs again, so the numbers in the README can't quietly drift. The test models are a made-up outdoor retailer broken on purpose, plus clean copies of my taxi and hotel models.

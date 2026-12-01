@@ -1,0 +1,42 @@
+export const meta = {
+  title: "Northbeam service desk",
+  summary: "The report an IT service desk manager would open every morning: SLA clocks in business hours, backlog ageing, and a drill from any breach to its tickets.",
+  year: "2026",
+  tags: ["Power BI", "DAX", "TMDL", "Snapshot facts", "Drillthrough"],
+  cover: "/images/northbeam/service-overview.webp",
+  coverAlt: "The service overview page of the Northbeam report",
+  coverW: 1440,
+  coverH: 810,
+  tint: "sky",
+  repo: "https://github.com/AvengedSam/powerbi-service-operations",
+};
+
+Northbeam is a made-up company, and this is the report its service desk manager would open every morning. It answers four questions: are we meeting SLA, is the backlog growing and how old is it, where do SLAs break, and which tickets are behind the numbers. The data is synthetic, 53,901 tickets from January 2025 to October 2026, and every figure on the pages was checked against it.
+
+## Two dates, two jobs
+
+Created date drives volume and resolved date drives outcomes. With one date for both, a ticket created in July and resolved in August would count against July's SLA. So created date is the active relationship and resolved date is inactive, and SLA is reported in the month a ticket was resolved.
+
+## Backlog as its own snapshot
+
+Working out what was open on every date, with age bands, for every point on an axis is expensive, and a ticket moves into a new age band every day. So the backlog is a daily snapshot table by service, priority and age band, with open and overdue measures that add up across everything except dates. Overdue work went from 21 at the end of June to 77 at the end of August 2025, and on this page you see it straight away.
+
+<Shot src="/images/northbeam/backlog-and-ageing.webp" alt="The backlog and ageing page, showing open and overdue tickets over time by age band" w={1440} h={810} caption="Backlog and ageing comes from the daily snapshot, not from recalculating every date." />
+
+## SLA clocks at source
+
+Response and resolution clocks run in business hours (round the clock for P1) and stop while a ticket waits on the requester. That's worked out at source, so the report always agrees with the desk's own tool, and the model only compares and adds up. Changing a target or the working calendar is a change at source, not a new DAX pattern.
+
+## Colour comes from the data
+
+Status colours come from measures that read the SLA target, so moving the target recolours every visual. Status is never shown by colour alone, and every chart has alt text. Durations show the median next to the 90th percentile, because an average hides the tickets that took days.
+
+## Things I had to deal with
+
+- Power BI adds an empty date row for tickets with no resolved date, so every measure has to return blank for it, or every chart grows a "(Blank)" bar.
+- The drillthrough table filters by created date while the summary counts by resolved date, so near a year boundary a few tickets appear in one and not the other. I wrote that down instead of hiding it.
+- Best Practice Analyzer's first run reported 17 issues. Most are fixed. Four hidden helper measures carry written exceptions.
+
+<Shot src="/images/northbeam/ticket-details.webp" alt="The ticket details drillthrough page listing the tickets behind a breached SLA" w={1440} h={810} caption="Right-click any breached bar to see the tickets behind it." />
+
+Resolution SLA was met 88.0% of the time from January 2025 to October 2026, and at the end of October 2026 there were 208 open tickets, 35 of them overdue.

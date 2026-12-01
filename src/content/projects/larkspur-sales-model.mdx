@@ -1,0 +1,42 @@
+export const meta = {
+  title: "Larkspur sales model",
+  summary: "A Power BI sales model on synthetic data: type 2 customers, incremental refresh that catches late edits, row-level security on a sales hierarchy and checks on every push.",
+  year: "2026",
+  tags: ["Power BI", "DAX", "TMDL", "Star schema", "Incremental refresh", "RLS"],
+  cover: "/images/larkspur/overview.webp",
+  coverAlt: "The sales overview page of the Larkspur report",
+  coverW: 1280,
+  coverH: 720,
+  tint: "violet",
+  repo: "https://github.com/AvengedSam/powerbi-sales-semantic-model",
+};
+
+I built this to show how I'd design a semantic model from the data up. Larkspur is a made-up distributor of IT equipment, software and services, and its data comes from a seeded Python script. I made the data up on purpose. Public samples don't have a sales hierarchy to secure, rows that change after they're loaded, customers whose details change over time, or targets at a different grain from sales, and those are exactly the things I wanted the model to deal with.
+
+## The shape of it
+
+- Sales at order-line grain, because returns and price corrections happen per line. 78,407 rows.
+- Monthly targets in their own fact table. The Target measure goes blank unless the filter covers whole months, so it never shows half a month's target against a few days of sales.
+- A type 2 customer dimension: 463 versions of 420 customers.
+- One date table playing two roles. Order date is the active relationship and ship date is inactive.
+- One calculation group for time intelligence, with 10 items, bounded at the last day that has sales.
+
+## Incremental refresh that catches late edits
+
+Order lines ship up to six days after they're written, about 2.5% come back up to 45 days after shipping, and about 1% get a price correction. So the last three months refresh in monthly partitions and the five years before that sit in yearly ones. Detect data changes asks the source for the newest `ModifiedAt` in each month, and only months where that has moved get reprocessed, usually one or two. `ModifiedAt` itself is never loaded into the model. I wrote this up in more detail in [a post](/writing/incremental-refresh-late-edits/).
+
+## Who sees what
+
+Row-level security works on a parent-child sales hierarchy flattened with `PATH`. The director sees all 28 people, a regional manager sees 7, an account executive sees only their own numbers, and an email the model doesn't know sees nothing. The role is closed by default.
+
+<Shot src="/images/larkspur/sales-team.webp" alt="The sales team page, showing attainment by account executive" w={1280} h={720} caption="The sales team page. What each person sees here depends on where they sit in the hierarchy." />
+
+## Things that went wrong
+
+- My first loader switched between two connector functions depending on where the files lived, and the refresh policy failed with "This dataset includes a dynamic data source". Every table now loads through one function with a fixed base address and a relative path, so the service can refresh without a gateway.
+- Year-on-year % with no year filter compared every year with every year shifted back and showed +49%. I only caught it while reviewing screenshots, which is why there's now a YoY % YTD item. The real figure for 2026 to date is +21.2%.
+- Best Practice Analyzer says to turn off attribute hierarchies on the employee and manager keys, but doing that breaks processing because `PATH` and `LOOKUPVALUE` need them. Those two carry written exceptions.
+
+## Checks on every push
+
+GitHub Actions runs two jobs. One checks that the committed data matches the generator and holds its integrity rules. The other runs Best Practice Analyzer over the model folder. The first run reported 39 issues. It's at 0 now, and each exception has its reason written next to it. The seven design decisions are in the repo as short decision records.

@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   title: { default: SITE.name, template: `%s · ${SITE.name}` },
   description: SITE.description,
   alternates: { types: { "application/rss+xml": "/rss.xml" } },
-  openGraph: { siteName: SITE.name, type: "website", images: ["/images/finance/dashboard.webp"] },
+  // Link previews (LinkedIn, Slack) show this as the small grey line under the title
+  openGraph: { siteName: "Portfolio", type: "website", images: ["/images/finance/dashboard.webp"] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -22,8 +22,9 @@ export default function About() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Hello, I&apos;m Saurabh</h1>
         <div className="prose prose-site mt-6 max-w-none">
           <p>
-            I build Power BI semantic models and everything that gets them to people safely: star schemas, DAX, SQL, incremental refresh, row-level
-            security and CI/CD. The design side is the part I enjoy most, working out what a model should look like before anyone writes a measure.
+            I love building things. Most of what I build is data: Power BI semantic models, SQL and the pipelines that get them to people safely, with star
+            schemas, DAX, incremental refresh, row-level security and CI/CD along the way. Whatever it is, I start like an architect: how the pieces fit
+            together, which decisions matter and why, and what will break first. Then I build it, and test it until the numbers hold.
           </p>
           <p>
             The projects here are ones I built in my own time on made-up or open data, so every number can be checked. Each one has the reasoning written

@@ -44,10 +44,11 @@ export default function Home() {
           Hello, I&apos;m Saurabh
         </p>
         <h1 className="mt-3 max-w-xl pr-6 text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
-          I design data models before anyone writes a measure.
+          I love building things, and I design them before I build them.
         </h1>
         <p className="mt-4 max-w-xl text-[15px] leading-relaxed opacity-85">
-          Power BI semantic models, SQL and the pipelines that ship them. Everything here is a personal project, built in my own time on made-up or open data.
+          Data models, pipelines and the odd app. I start the way an architect would: how the pieces fit together, which decisions matter and why, and what will
+          break first. Then I build it. Everything here is a personal project, built in my own time on made-up or open data.
         </p>
       </Tile>
 

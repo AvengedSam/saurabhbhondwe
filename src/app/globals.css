@@ -117,6 +117,8 @@ body {
   background: var(--sand-bg);
   border-radius: 0.3rem;
   padding: 0.1rem 0.35rem;
+  /* Long strings like a bank's UPI line wrap instead of pushing the page sideways on a phone */
+  overflow-wrap: anywhere;
 }
 .prose-site :where(:not(pre) > code)::before,
 .prose-site :where(:not(pre) > code)::after {

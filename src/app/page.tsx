@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Tile from "@/components/Tile";
 import { POSTS, project, type Entry, type ProjectMeta } from "@/lib/content";
-import { formatDate } from "@/lib/site";
+import { SITE, formatDate } from "@/lib/site";
 
 function ProjectTile({ entry, className = "", big = false }: { entry: Entry<ProjectMeta>; className?: string; big?: boolean }) {
   const m = entry.meta;
@@ -71,6 +71,24 @@ export default function Home() {
       <ProjectTile entry={get("power-bi-agent-skills")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
       <ProjectTile entry={get("nyc-taxi-trips")} className="col-span-2 sm:col-span-1 lg:col-span-3" />
       <ProjectTile entry={get("hotel-booking-cancellations")} className="col-span-2 lg:col-span-3" />
+
+      <Tile href={SITE.linkedin} tint="night" className="col-span-2 lg:col-span-6">
+        <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--tile-2)" }}>
+          Power BI work
+        </p>
+        <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+          <div className="max-w-2xl">
+            <h2 className="pr-6 text-2xl font-semibold tracking-tight">Need a hand with Power BI?</h2>
+            <p className="mt-2 text-[15px] leading-relaxed opacity-85">
+              Semantic models, DAX, report design, incremental refresh, row-level security, or getting a model into a deployment pipeline. If you&apos;d like to
+              talk about a role or a project, send me a message on LinkedIn.
+            </p>
+          </div>
+          <span className="inline-flex w-fit shrink-0 items-center rounded-full px-4 py-2 text-sm font-medium" style={{ background: "var(--tile-2)", color: "var(--night-bg)" }}>
+            Message me on LinkedIn
+          </span>
+        </div>
+      </Tile>
     </div>
   );
 }

@@ -35,6 +35,11 @@ export default function About() {
             finance dashboard is that test: I designed it, and the agents wrote every line of code.
           </p>
           <p>Away from data I make ambient and post-rock music as Aestherian.</p>
+          <h2>Power BI work</h2>
+          <p>
+            If you need help with a Power BI model or report, or want to talk about a Power BI role, <a href={SITE.linkedin}>message me on LinkedIn</a>. I&apos;m
+            happy to look at semantic models and DAX, report design, incremental refresh, row-level security and deployment pipelines.
+          </p>
         </div>
       </div>
     </div>

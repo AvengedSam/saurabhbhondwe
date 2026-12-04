@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { MDXContent } from "mdx/types";
+import * as pharma from "@/content/projects/pharma-lens.mdx";
 import * as finance from "@/content/projects/personal-finance-dashboard.mdx";
 import * as larkspur from "@/content/projects/larkspur-sales-model.mdx";
 import * as northbeam from "@/content/projects/northbeam-service-desk.mdx";
@@ -46,6 +47,7 @@ type Module = { meta: Record<string, unknown>; default: MDXContent };
 const entry = <M,>(slug: string, mod: Module): Entry<M> => ({ slug, meta: mod.meta as unknown as M, Body: mod.default });
 
 export const PROJECTS: Entry<ProjectMeta>[] = [
+  entry("pharma-lens", pharma),
   entry("personal-finance-dashboard", finance),
   entry("larkspur-sales-model", larkspur),
   entry("northbeam-service-desk", northbeam),

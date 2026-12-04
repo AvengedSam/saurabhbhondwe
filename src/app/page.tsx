@@ -56,8 +56,11 @@ export default function Home() {
         <Image src="/images/me.webp" alt="" fill sizes="(min-width: 1024px) 320px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" priority />
       </Tile>
 
-      <ProjectTile entry={get("personal-finance-dashboard")} big className="col-span-2 lg:col-span-4 lg:row-span-2" />
+      <ProjectTile entry={get("pharma-lens")} big className="col-span-2 lg:col-span-4 lg:row-span-2" />
+      <ProjectTile entry={get("larkspur-sales-model")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
 
+      <ProjectTile entry={get("personal-finance-dashboard")} big className="col-span-2 lg:col-span-4 lg:row-span-2" />
+      <ProjectTile entry={get("northbeam-service-desk")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
       <Tile href={`/writing/${latest.slug}/`} tint="night" className="col-span-1 lg:col-span-2">
         <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--tile-2)" }}>
           Latest writing
@@ -65,12 +68,9 @@ export default function Home() {
         <h2 className="mt-2 pr-6 font-serif text-xl leading-snug">{latest.meta.title}</h2>
         <p className="mt-auto pt-4 text-sm opacity-70">{formatDate(latest.meta.date)}</p>
       </Tile>
-
-      <ProjectTile entry={get("larkspur-sales-model")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
-      <ProjectTile entry={get("northbeam-service-desk")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
       <ProjectTile entry={get("power-bi-agent-skills")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
-      <ProjectTile entry={get("nyc-taxi-trips")} className="col-span-2 sm:col-span-1 lg:col-span-3" />
-      <ProjectTile entry={get("hotel-booking-cancellations")} className="col-span-2 lg:col-span-3" />
+      <ProjectTile entry={get("nyc-taxi-trips")} className="col-span-2 sm:col-span-1 lg:col-span-2" />
+      <ProjectTile entry={get("hotel-booking-cancellations")} className="col-span-2 lg:col-span-2" />
 
       <Tile href={SITE.linkedin} tint="night" className="col-span-2 lg:col-span-6">
         <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--tile-2)" }}>

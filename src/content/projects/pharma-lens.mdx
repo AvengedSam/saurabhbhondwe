@@ -1,0 +1,47 @@
+export const meta = {
+  title: "Pharma Lens",
+  summary: "Free public drug data from the US and India joined on one drug key: spending, side effect signals and an India lens, in Power BI and on a live page that runs SQL in your browser.",
+  year: "2026",
+  tags: ["dbt", "DuckDB", "Power BI", "Python", "DuckDB-WASM"],
+  cover: "/images/pharma/overview.webp",
+  coverAlt: "The Overview page: five headline figures, US drug spending by year, a tile map of Part D cost by state and the top ten drugs",
+  coverW: 1440,
+  coverH: 900,
+  tint: "sky",
+  repo: "https://github.com/AvengedSam/pharma-lens",
+  live: "https://pharma-lens-psi.vercel.app",
+};
+
+I wanted one project that goes all the way through, the way a real data platform does: messy public sources, one key that joins them, tests that run on every push, a semantic model, and a page anyone can open on a phone. Drug data suits that well. It's free, there's a lot of it, and every source names drugs differently.
+
+Pharma Lens takes US drug spending from Medicare Part D and Medicaid, side effect reports from the FDA, and an India lens: the essential medicines list, NPPA ceiling prices, sales through Jan Aushadhi government stores and the pharma production index. Search a drug and you get its US spending over five years, a state map, its reported side effects with the signals flagged, and its Indian status and ceiling prices.
+
+Not medical advice. A signal means a side effect is reported unusually often with a drug. It doesn't prove the drug caused it.
+
+## How it fits together
+
+- Python downloads each source and lands it as Parquet. dbt on DuckDB cleans and matches everything into a star schema, and a serve layer writes 15 small Parquet files sorted by drug key.
+- Every drug gets one key: its RxNorm ingredient set. Lipitor folds into atorvastatin, a combination is its own drug, and a drug RxNorm doesn't have gets a local key so the Indian sources still join. Matching covers 99.9% of Part D spending, 99.7% of Medicaid dollars and 99.8% of FAERS drug mentions.
+- Signals use PRR with the Evans rule: PRR at least 2, chi-square at least 4 and at least 3 cases. Each FAERS case counts once, in its latest version.
+- The live page runs the SQL in your browser with DuckDB-WASM. A drug page reads only the footer and the parts of each file that hold that drug, so there's no server and it costs nothing to host.
+- The Power BI model reads the same files from GitHub, and its measures recompute PRR in DAX.
+- CI runs 86 dbt schema tests, 14 data tests and the Python tests on every push, including one that recomputes PRR from the published counts.
+
+<Shot src="/images/pharma/signals.webp" alt="Atorvastatin's side effects ranked by cases, next to a log-log scatter of PRR against cases with the signals in coral" w={985} h={472} caption="Atorvastatin's side effects. Coral dots meet the signal rule. Rhabdomyolysis is reported 37 times as often as with other drugs." />
+
+<Shot src="/images/pharma/powerbi-drug.webp" alt="The Drug profile page in Power BI for semaglutide, with the signal scatter, US spending lines and side effect table" w={1216} h={874} caption="The same drug page in Power BI, on a model whose measures are written in DAX." />
+
+## Things that caught me out
+
+- data.cms.gov doesn't answer from my network, so the Part D downloads run on GitHub Actions, which sits in the US.
+- Medicaid blanks out about half of its state rows to protect small counts. They stay blank, never zero, so every Medicaid total is labelled a floor.
+- DuckDB-WASM downloaded whole files until I told it to trust HEAD requests and switched off full reads. After that it only asks for byte ranges.
+- The first deploy broke on a page reload. Chrome's cache handed DuckDB the wrong bytes for a range it had already fetched, so the data files are now served with no-store.
+- The NPPA price list only comes as a PDF, and two of the three ways I tried to read it put prices against the wrong drug.
+- Side effect names are MedDRA terms, and MedDRA allows fewer than 1,000 of them in a publication. I publish the 950 most reported, and a test fails the build if that ever reaches 1,000.
+
+<Shot src="/images/pharma/phone.webp" alt="The atorvastatin drug page on a phone, with headline figures in two columns" w={520} h={1125} caption="On a phone the tiles drop to two columns and the charts stack." />
+
+## What's left out
+
+There's no drug-level sales data for India, because none of it is free, so the India lens uses what the government publishes openly. Drugs aren't grouped into classes either, because the common class system doesn't clearly allow reuse. The README has the diagrams and nine short decision records explaining each of these choices.
